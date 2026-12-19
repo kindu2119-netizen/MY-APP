@@ -46,6 +46,18 @@ export function AdminDashboardPage() {
     loadAll();
   };
 
+  const handleCreditAccount = async (acc) => {
+    const input = window.prompt(`Enter amount in ETB to credit ${acc.user?.fullName || acc.maskedAccountNumber}:`, '1000');
+    if (!input) return;
+    const amount = Number(input);
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    await api.post(`/admin/accounts/${acc._id}/credit`, {
+      amount,
+      description: 'Administrative Treasury Credit',
+    });
+    loadAll();
+  };
+
   const chartData = {
     labels: monthlyChart.length ? monthlyChart.map((m) => m.label) : ['Current'],
     datasets: [
@@ -207,6 +219,9 @@ export function AdminDashboardPage() {
                       </span>
                     </td>
                     <td style={{ display: 'flex', gap: '0.4rem' }}>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => handleCreditAccount(acc)}>
+                        + Credit
+                      </button>
                       <button type="button" className="btn btn-outline btn-sm" onClick={() => changeAccountStatus(acc, 'active')}>
                         Activate
                       </button>

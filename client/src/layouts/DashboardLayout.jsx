@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Wallet,
@@ -18,12 +18,22 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
 import { EthioPayLogo } from '../components/EthioPayLogo';
 
 export function DashboardLayout({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    api
+      .get('/notifications')
+      .then((res) => setUnreadCount(res.data.unreadCount || 0))
+      .catch(() => {});
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -46,6 +56,18 @@ export function DashboardLayout({ children }) {
 
   return (
     <div className="app-shell">
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.45)',
+            zIndex: 55,
+          }}
+          aria-hidden="true"
+        />
+      )}
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <EthioPayLogo light />
@@ -71,7 +93,21 @@ export function DashboardLayout({ children }) {
                 className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
               >
                 <Icon size={18} />
-                <span>{item.label}</span>
+                <span style={{ flex: 1 }}>{item.label}</span>
+                {item.to === '/notifications' && unreadCount > 0 && (
+                  <span
+                    style={{
+                      background: '#ef4444',
+                      color: '#fff',
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      padding: '0.1rem 0.45rem',
+                      borderRadius: '999px',
+                    }}
+                  >
+                    {unreadCount}
+                  </span>
+                )}
               </NavLink>
             );
           })}
@@ -117,8 +153,32 @@ export function DashboardLayout({ children }) {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
             <span className="badge badge-blue">{user?.role}</span>
-            <NavLink to="/notifications" aria-label="Notifications" style={{ color: '#334155' }}>
+            <NavLink
+              to="/notifications"
+              aria-label="Notifications"
+              style={{ color: '#334155', position: 'relative', display: 'inline-flex' }}
+            >
               <Bell size={20} />
+              {unreadCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: -5,
+                    right: -6,
+                    width: 16,
+                    height: 16,
+                    borderRadius: '50%',
+                    background: '#ef4444',
+                    color: '#fff',
+                    fontSize: '0.65rem',
+                    fontWeight: 700,
+                    display: 'grid',
+                    placeItems: 'center',
+                  }}
+                >
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
             </NavLink>
           </div>
         </header>

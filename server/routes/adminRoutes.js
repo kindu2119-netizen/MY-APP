@@ -5,6 +5,7 @@ import {
   updateUserStatus,
   getAllAccounts,
   updateAccountStatus,
+  creditAccount,
   getAllTransactions,
   getAuditLogs,
 } from '../controllers/adminController.js';
@@ -18,6 +19,7 @@ router.get('/users', getAllUsers);
 router.patch('/users/:id/status', updateUserStatus);
 router.get('/accounts', getAllAccounts);
 router.patch('/accounts/:id/status', updateAccountStatus);
+router.post('/accounts/:id/credit', creditAccount);
 router.get('/transactions', getAllTransactions);
 router.get('/audit-logs', getAuditLogs);
 

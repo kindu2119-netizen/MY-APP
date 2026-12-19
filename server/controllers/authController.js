@@ -299,3 +299,50 @@ export async function changePassword(req, res, next) {
     next(err);
   }
 }
+
+export async function changeTransactionPin(req, res, next) {
+  try {
+    const { currentPassword, newPin, confirmNewPin } = req.body;
+    if (!currentPassword || !newPin) {
+      throw new AppError('Current password and new 4-digit PIN are required.', 400);
+    }
+    if (confirmNewPin !== undefined && newPin !== confirmNewPin) {
+      throw new AppError('New PINs do not match.', 400);
+    }
+    if (!/^\d{4}$/.test(String(newPin))) {
+      throw new AppError('Transaction PIN must be exactly 4 digits.', 400);
+    }
+
+    const user = await User.findById(req.user._id).select('+passwordHash');
+    const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!isMatch) {
+      throw new AppError('Current password is incorrect.', 401);
+    }
+
+    user.transactionPinHash = await bcrypt.hash(String(newPin), 10);
+    await user.save();
+
+    await Notification.create({
+      user: req.user._id,
+      title: 'Transaction PIN Updated',
+      message: 'Your 4-digit EthioPay transaction PIN was changed successfully.',
+      category: 'SECURITY',
+    });
+
+    await recordAudit({
+      actor: req.user._id,
+      actorEmail: req.user.email,
+      actorRole: req.user.role,
+      action: 'PIN_CHANGE',
+      targetType: 'User',
+      targetId: req.user._id,
+      details: 'User updated 4-digit transaction PIN',
+      ipAddress: req.ip,
+      status: 'SUCCESS',
+    });
+
+    res.json({ message: 'Transaction PIN updated successfully.' });
+  } catch (err) {
+    next(err);
+  }
+}

@@ -6,6 +6,7 @@ import {
   getMe,
   updateProfile,
   changePassword,
+  changeTransactionPin,
 } from '../controllers/authController.js';
 import { protect } from '../middleware/auth.js';
 import { authLimiter } from '../middleware/rateLimiter.js';
@@ -18,5 +19,6 @@ router.post('/logout', protect, logout);
 router.get('/me', protect, getMe);
 router.put('/profile', protect, updateProfile);
 router.put('/change-password', protect, changePassword);
+router.put('/change-pin', protect, changeTransactionPin);
 
 export default router;

@@ -226,16 +226,22 @@ test('13. Beneficiary management (Create, List, Update, Delete)', async () => {
   assert.equal(delRes.status, 200);
 });
 
-test('14. Profile update', async () => {
+test('14. Profile & PIN update', async () => {
   const res = await request(app)
     .put('/api/auth/profile')
     .set('Authorization', `Bearer ${customer1Token}`)
     .send({ fullName: 'Abebe Bikila Updated' });
   assert.equal(res.status, 200);
   assert.equal(res.body.user.fullName, 'Abebe Bikila Updated');
+
+  const pinRes = await request(app)
+    .put('/api/auth/change-pin')
+    .set('Authorization', `Bearer ${customer1Token}`)
+    .send({ currentPassword: 'Password123!', newPin: '4321', confirmNewPin: '4321' });
+  assert.equal(pinRes.status, 200);
 });
 
-test('15 & 16. Admin authentication & Customer unauthorized access blocked', async () => {
+test('15 & 16. Admin authentication, account credit & Customer unauthorized access blocked', async () => {
   const blockedRes = await request(app)
     .get('/api/admin/stats')
     .set('Authorization', `Bearer ${customer1Token}`);
@@ -253,6 +259,18 @@ test('15 & 16. Admin authentication & Customer unauthorized access blocked', asy
     .set('Authorization', `Bearer ${adminToken}`);
   assert.equal(adminStats.status, 200);
   assert.ok(adminStats.body.stats.totalUsers >= 3);
+
+  const accsRes = await request(app)
+    .get('/api/admin/accounts')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(accsRes.status, 200);
+  const targetAccId = accsRes.body.accounts[0]._id;
+
+  const creditRes = await request(app)
+    .post(`/api/admin/accounts/${targetAccId}/credit`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ amount: 500, description: 'Test treasury credit' });
+  assert.equal(creditRes.status, 201);
 });
 
 test('17. Logout endpoint', async () => {

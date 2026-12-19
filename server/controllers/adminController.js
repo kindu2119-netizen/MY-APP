@@ -1,10 +1,16 @@
 import { User } from '../models/User.js';
 import { BankAccount } from '../models/BankAccount.js';
 import { Transaction } from '../models/Transaction.js';
+import { Notification } from '../models/Notification.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { recordAudit } from '../utils/audit.js';
-import { maskAccountNumber } from '../utils/currency.js';
+import {
+  formatMinorToETB,
+  generateReference,
+  maskAccountNumber,
+  toMinorUnits,
+} from '../utils/currency.js';
 
 export async function getAdminStats(req, res, next) {
   try {
@@ -188,6 +194,66 @@ export async function getAuditLogs(req, res, next) {
   try {
     const logs = await AuditLog.find().sort({ createdAt: -1 }).limit(100);
     res.json({ logs });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function creditAccount(req, res, next) {
+  try {
+    const { amount, description = 'Administrative Deposit' } = req.body;
+    let amountMinor;
+    try {
+      amountMinor = toMinorUnits(amount);
+    } catch (err) {
+      throw new AppError(err.message, 400);
+    }
+
+    const account = await BankAccount.findOneAndUpdate(
+      { _id: req.params.id, status: 'active' },
+      { $inc: { balanceMinor: amountMinor } },
+      { new: true }
+    ).populate('user', 'fullName email');
+
+    if (!account) {
+      throw new AppError('Active bank account not found.', 404);
+    }
+
+    const referenceNumber = generateReference('DEP');
+    const txn = await Transaction.create({
+      referenceNumber,
+      type: 'DEPOSIT',
+      recipientAccount: account._id,
+      recipientUser: account.user._id,
+      senderName: 'EthioPay Treasury',
+      recipientName: account.user.fullName,
+      recipientAccountNumber: account.accountNumber,
+      amountMinor,
+      currency: 'ETB',
+      description: String(description).trim() || 'Administrative Deposit',
+      status: 'COMPLETED',
+    });
+
+    await Notification.create({
+      user: account.user._id,
+      title: 'Account Credited',
+      message: `${formatMinorToETB(amountMinor)} was credited to your account (${maskAccountNumber(account.accountNumber)}). Ref: ${referenceNumber}.`,
+      category: 'TRANSFER',
+    });
+
+    await recordAudit({
+      actor: req.user._id,
+      actorEmail: req.user.email,
+      actorRole: req.user.role,
+      action: 'ADMIN_ACCOUNT_CREDIT',
+      targetType: 'BankAccount',
+      targetId: account._id,
+      details: `Credited ${amountMinor} minor ETB to ${account.accountNumber}`,
+      ipAddress: req.ip,
+      status: 'SUCCESS',
+    });
+
+    res.status(201).json({ account, transaction: txn });
   } catch (err) {
     next(err);
   }

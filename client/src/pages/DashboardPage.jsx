@@ -9,6 +9,10 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   Bell,
+  Eye,
+  EyeOff,
+  Copy,
+  Check,
 } from 'lucide-react';
 import {
   Chart as ChartJS,
@@ -32,6 +36,8 @@ export function DashboardPage() {
   const [transactions, setTransactions] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [hideBalance, setHideBalance] = useState(false);
+  const [copiedAcc, setCopiedAcc] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -116,15 +122,52 @@ export function DashboardPage() {
             border: 'none',
           }}
         >
-          <div style={{ fontSize: '0.82rem', color: '#bfdbfe', marginBottom: '0.35rem' }}>
-            Available Balance
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+            <span style={{ fontSize: '0.82rem', color: '#bfdbfe' }}>Available Balance</span>
+            <button
+              type="button"
+              onClick={() => setHideBalance((v) => !v)}
+              aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
+              style={{ color: '#dbeafe', display: 'inline-flex', alignItems: 'center' }}
+            >
+              {hideBalance ? <Eye size={17} /> : <EyeOff size={17} />}
+            </button>
           </div>
           <div style={{ fontSize: '1.85rem', fontWeight: 800, marginBottom: '0.5rem' }}>
-            {primaryAccount ? formatETB(primaryAccount.balanceMinor) : '0.00 ETB'}
+            {hideBalance
+              ? '•••••••• ETB'
+              : primaryAccount
+                ? formatETB(primaryAccount.balanceMinor)
+                : '0.00 ETB'}
           </div>
-          <div style={{ fontSize: '0.85rem', color: '#dbeafe' }}>
-            Account: {primaryAccount ? maskAccount(primaryAccount.accountNumber) : '—'} •{' '}
-            {primaryAccount?.accountType || 'Savings'}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.85rem', color: '#dbeafe' }}>
+            <span>
+              Account: {primaryAccount ? maskAccount(primaryAccount.accountNumber) : '—'} •{' '}
+              {primaryAccount?.accountType || 'Savings'}
+            </span>
+            {primaryAccount && (
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(primaryAccount.accountNumber);
+                  setCopiedAcc(true);
+                  setTimeout(() => setCopiedAcc(false), 1800);
+                }}
+                style={{
+                  color: '#ffffff',
+                  background: 'rgba(255,255,255,0.16)',
+                  padding: '0.2rem 0.5rem',
+                  borderRadius: '6px',
+                  fontSize: '0.75rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                }}
+              >
+                {copiedAcc ? <Check size={13} /> : <Copy size={13} />}
+                {copiedAcc ? 'Copied' : 'Copy'}
+              </button>
+            )}
           </div>
         </div>
 

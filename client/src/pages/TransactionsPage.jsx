@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Eye, X } from 'lucide-react';
+import { Search, Eye, X, Download, Printer } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatETB, formatDateTime } from '../utils/formatters';
@@ -41,6 +41,28 @@ export function TransactionsPage() {
     setFilters((prev) => ({ ...prev, [key]: value, page: key === 'page' ? value : 1 }));
   };
 
+  const exportCsv = () => {
+    const headers = ['Reference', 'Date', 'Sender', 'Recipient', 'Type', 'Amount (ETB)', 'Status', 'Description'];
+    const rows = transactions.map((t) => [
+      t.referenceNumber,
+      new Date(t.createdAt).toISOString(),
+      t.senderName || '',
+      t.recipientName || '',
+      t.type,
+      (Number(t.amountMinor || 0) / 100).toFixed(2),
+      t.status,
+      (t.description || '').replace(/,/g, ' '),
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `ethiopay-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div>
       <div className="page-header">
@@ -50,6 +72,14 @@ export function TransactionsPage() {
             Search, filter, sort, and inspect your EthioPay transactions.
           </p>
         </div>
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={exportCsv}
+          disabled={transactions.length === 0}
+        >
+          <Download size={16} /> Export CSV
+        </button>
       </div>
 
       <div className="card" style={{ marginBottom: '1.25rem' }}>
@@ -216,6 +246,14 @@ export function TransactionsPage() {
               <div><strong>Description:</strong> {selectedTxn.description}</div>
               <div><strong>Status:</strong> {selectedTxn.status}</div>
               <div><strong>Date:</strong> {formatDateTime(selectedTxn.createdAt)}</div>
+            </div>
+            <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => window.print()}>
+                <Printer size={15} /> Print Receipt
+              </button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setSelectedTxn(null)}>
+                Done
+              </button>
             </div>
           </div>
         </div>

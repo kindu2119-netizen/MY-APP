@@ -15,6 +15,7 @@ export function ProfilePage() {
     user?.notificationPreferences || { transfers: true, airtime: true, bills: true, security: true }
   );
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmNewPassword: '' });
+  const [pinForm, setPinForm] = useState({ currentPassword: '', newPin: '', confirmNewPin: '' });
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
   useEffect(() => {
@@ -46,6 +47,18 @@ export function ProfilePage() {
       setFeedback({ type: 'success', text: 'Password changed successfully.' });
     } catch (err) {
       setFeedback({ type: 'error', text: err.response?.data?.message || 'Password update failed.' });
+    }
+  };
+
+  const handlePinChange = async (e) => {
+    e.preventDefault();
+    setFeedback({ type: '', text: '' });
+    try {
+      await api.put('/auth/change-pin', pinForm);
+      setPinForm({ currentPassword: '', newPin: '', confirmNewPin: '' });
+      setFeedback({ type: 'success', text: 'Transaction PIN updated successfully.' });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'PIN update failed.' });
     }
   };
 
@@ -152,6 +165,48 @@ export function ProfilePage() {
           <button type="submit" className="btn btn-primary">Update Password</button>
         </form>
       </div>
+
+      <form className="card" style={{ marginTop: '1.5rem', maxWidth: 560 }} onSubmit={handlePinChange}>
+        <h2 style={{ fontSize: '1.08rem', marginBottom: '1rem' }}>Change 4-Digit Transaction PIN</h2>
+        <div className="form-group">
+          <label className="form-label" htmlFor="pinCurPass">Account Password</label>
+          <input
+            id="pinCurPass"
+            type="password"
+            className="form-control"
+            value={pinForm.currentPassword}
+            onChange={(e) => setPinForm((p) => ({ ...p, currentPassword: e.target.value }))}
+            required
+          />
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="newPin">New 4-Digit PIN</label>
+            <input
+              id="newPin"
+              type="password"
+              maxLength={4}
+              className="form-control"
+              value={pinForm.newPin}
+              onChange={(e) => setPinForm((p) => ({ ...p, newPin: e.target.value }))}
+              required
+            />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="confPin">Confirm New PIN</label>
+            <input
+              id="confPin"
+              type="password"
+              maxLength={4}
+              className="form-control"
+              value={pinForm.confirmNewPin}
+              onChange={(e) => setPinForm((p) => ({ ...p, confirmNewPin: e.target.value }))}
+              required
+            />
+          </div>
+        </div>
+        <button type="submit" className="btn btn-primary">Update Transaction PIN</button>
+      </form>
     </div>
   );
 }
